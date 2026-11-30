@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Academia - EA3 (Integrado)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Navbar -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="bg-emerald-500 text-slate-950 font-black px-3 py-1 rounded-lg text-lg">GYM</span>
+        <div>
+          <h1 class="text-xl font-bold text-white">Sistema de Academia</h1>
+          <p class="text-xs text-slate-400">Integração Front-End + Back-End REST</p>
+        </div>
+      </div>
+
+      <!-- Configuração da URL da API -->
+      <div class="flex items-center gap-2 bg-slate-800 p-2 rounded-lg border border-slate-700">
+        <span id="status-dot" class="w-3 h-3 rounded-full bg-amber-400"></span>
+        <input
+          id="api-url-input"
+          type="text"
+          value="http://localhost:3000/api"
+          class="bg-transparent text-xs text-slate-200 focus:outline-none w-56 md:w-72"
+          placeholder="URL da API (ex: https://sua-api.vercel.app/api)"
+        />
+        <button
+          onclick="atualizarApiUrl()"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded transition"
+        >
+          Conectar
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <nav class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto border-t border-slate-800/80">
+      <button onclick="mudarAba('alunos')" id="tab-alunos" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400">
+        Alunos
+      </button>
+      <button onclick="mudarAba('professores')" id="tab-professores" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white">
+        Professores
+      </button>
+      <button onclick="mudarAba('treinos')" id="tab-treinos" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white">
+        Treinos
+      </button>
+      <button onclick="mudarAba('relatorio')" id="tab-relatorio" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white">
+        Relatório (Treinos por Professor)
+      </button>
+    </nav>
+  </header>
+
+  <!-- Alerta Global -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium"></div>
+
+  <main class="max-w-7xl mx-auto px-4 py-8">
+
+    <!-- ==================== SEÇÃO: ALUNOS ==================== -->
+    <section id="sec-alunos" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 h-fit">
+        <h2 id="titulo-form-aluno" class="text-lg font-bold mb-4 text-emerald-400">Cadastrar Aluno</h2>
+        <form id="form-aluno" onsubmit="salvarAluno(event)" class="space-y-4">
+          <input type="hidden" id="aluno-id" />
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nome Completo</label>
+            <input id="aluno-nome" type="text" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Idade</label>
+            <input id="aluno-idade" type="number" min="12" max="110" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Objetivo</label>
+            <select id="aluno-objetivo" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none">
+              <option value="Hipertrofia">Hipertrofia</option>
+              <option value="Emagrecimento">Emagrecimento</option>
+              <option value="Condicionamento Físico">Condicionamento Físico</option>
+              <option value="Reabilitação">Reabilitação</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Plano</label>
+            <select id="aluno-plano" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none">
+              <option value="Mensal">Mensal</option>
+              <option value="Trimestral">Trimestral</option>
+              <option value="Semestral">Semestral</option>
+              <option value="Anual">Anual</option>
+            </select>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm transition">
+              Salvar
+            </button>
+            <button type="button" onclick="resetarFormAluno()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm transition">
+              Limpar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-slate-900 p-6 rounded-xl border border-slate-800">
+        <h2 class="text-lg font-bold mb-4">Alunos Cadastrados</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-3 px-2">ID</th>
+                <th class="py-3 px-2">Nome</th>
+                <th class="py-3 px-2">Idade</th>
+                <th class="py-3 px-2">Objetivo</th>
+                <th class="py-3 px-2">Plano</th>
+                <th class="py-3 px-2 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-alunos" class="divide-y divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: PROFESSORES ==================== -->
+    <section id="sec-professores" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 h-fit">
+        <h2 id="titulo-form-prof" class="text-lg font-bold mb-4 text-emerald-400">Cadastrar Professor</h2>
+        <form id="form-prof" onsubmit="salvarProfessor(event)" class="space-y-4">
+          <input type="hidden" id="prof-id" />
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nome do Professor</label>
+            <input id="prof-nome" type="text" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Especialidade</label>
+            <input id="prof-especialidade" type="text" placeholder="Ex: Musculação, Crossfit" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Registro Profissional (CREF)</label>
+            <input id="prof-registro" type="text" placeholder="CREF 000000-G/DF" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm transition">
+              Salvar
+            </button>
+            <button type="button" onclick="resetarFormProf()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm transition">
+              Limpar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-slate-900 p-6 rounded-xl border border-slate-800">
+        <h2 class="text-lg font-bold mb-4">Professores Cadastrados</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-3 px-2">ID</th>
+                <th class="py-3 px-2">Nome</th>
+                <th class="py-3 px-2">Especialidade</th>
+                <th class="py-3 px-2">Registro</th>
+                <th class="py-3 px-2 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-professores" class="divide-y divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: TREINOS ==================== -->
+    <section id="sec-treinos" class="hidden grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 h-fit">
+        <h2 id="titulo-form-treino" class="text-lg font-bold mb-4 text-emerald-400">Prescrever Treino</h2>
+        <form id="form-treino" onsubmit="salvarTreino(event)" class="space-y-4">
+          <input type="hidden" id="treino-id" />
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Aluno (alunoId)</label>
+            <select id="treino-alunoId" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Professor Responsável (professorId)</label>
+            <select id="treino-professorId" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Frequência Semanal</label>
+            <select id="treino-frequencia" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none">
+              <option value="2x por semana">2x por semana</option>
+              <option value="3x por semana">3x por semana</option>
+              <option value="4x por semana">4x por semana</option>
+              <option value="5x por semana">5x por semana</option>
+              <option value="6x por semana">6x por semana</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Exercícios / Séries</label>
+            <textarea id="treino-exercicios" rows="4" required placeholder="Ex: Supino Reto 4x10, Agachamento 4x12..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"></textarea>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm transition">
+              Salvar
+            </button>
+            <button type="button" onclick="resetarFormTreino()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm transition">
+              Limpar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-slate-900 p-6 rounded-xl border border-slate-800">
+        <h2 class="text-lg font-bold mb-4">Fichas de Treino Ativas</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-3 px-2">ID</th>
+                <th class="py-3 px-2">Aluno</th>
+                <th class="py-3 px-2">Professor</th>
+                <th class="py-3 px-2">Frequência</th>
+                <th class="py-3 px-2">Exercícios</th>
+                <th class="py-3 px-2 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-treinos" class="divide-y divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SEÇÃO: RELATÓRIO ==================== -->
+    <section id="sec-relatorio" class="hidden space-y-6">
+      <div class="flex justify-between items-center bg-slate-900 p-6 rounded-xl border border-slate-800">
+        <div>
+          <h2 class="text-xl font-bold text-white">Relatório Gerencial: Treinos por Professor</h2>
+          <p class="text-sm text-slate-400">Consolidado gerado diretamente pelo endpoint <code class="text-emerald-400">/api/relatorios/treinos-por-professor</code></p>
+        </div>
+        <button onclick="carregarRelatorio()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+          Atualizar Dados
+        </button>
+      </div>
+
+      <div id="container-relatorio" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+    </section>
+
+  </main>
+
+  <script>
+    let API_URL = 'https://backend-academia-tau.vercel.app/api';
+document.getElementById('api-url-input').value = API_URL;
+
+    let cacheAlunos = [];
+    let cacheProfessores = [];
+    let cacheTreinos = [];
+
+    function mostrarToast(msg, erro = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium ${
+        erro ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function atualizarApiUrl() {
+      const input = document.getElementById('api-url-input').value.trim().replace(/\/$/, '');
+      API_URL = input;
+      localStorage.setItem('academia_api_url', API_URL);
+      carregarTudo();
+    }
+
+    function mudarAba(aba) {
+      ['alunos', 'professores', 'treinos', 'relatorio'].forEach(item => {
+        const sec = document.getElementById(`sec-${item}`);
+        const btn = document.getElementById(`tab-${item}`);
+        if (item === aba) {
+          sec.classList.remove('hidden');
+          if (item !== 'relatorio') sec.classList.add('grid');
+          btn.className = 'tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-emerald-500 text-emerald-400';
+        } else {
+          sec.classList.add('hidden');
+          sec.classList.remove('grid');
+          btn.className = 'tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white';
+        }
+      });
+      if (aba === 'relatorio') carregarRelatorio();
+    }
+
+    async function carregarTudo() {
+      const dot = document.getElementById('status-dot');
+      try {
+        const [resAlunos, resProfs, resTreinos] = await Promise.all([
+          fetch(`${API_URL}/alunos`),
+          fetch(`${API_URL}/professores`),
+          fetch(`${API_URL}/treinos`)
+        ]);
+
+        if (!resAlunos.ok || !resProfs.ok || !resTreinos.ok) throw new Error('Falha na API');
+
+        cacheAlunos = await resAlunos.json();
+        cacheProfessores = await resProfs.json();
+        cacheTreinos = await resTreinos.json();
+
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-400';
+        renderizarAlunos();
+        renderizarProfessores();
+        renderizarTreinos();
+        atualizarSelectsTreino();
+        carregarRelatorio();
+      } catch (err) {
+        dot.className = 'w-3 h-3 rounded-full bg-red-500';
+        mostrarToast('Erro ao conectar com o Back-end. Verifique se o servidor está rodando.', true);
+      }
+    }
+
+    // ==================== ALUNOS ====================
+    function renderizarAlunos() {
+      const tbody = document.getElementById('tabela-alunos');
+      tbody.innerHTML = cacheAlunos.map(a => `
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-3 px-2 font-mono text-slate-400">#${a.id}</td>
+          <td class="py-3 px-2 font-semibold text-white">${a.nome}</td>
+          <td class="py-3 px-2">${a.idade} anos</td>
+          <td class="py-3 px-2">${a.objetivo}</td>
+          <td class="py-3 px-2"><span class="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-xs">${a.plano}</span></td>
+          <td class="py-3 px-2 text-right space-x-2">
+            <button onclick="editarAluno(${a.id})" class="text-amber-400 hover:underline text-xs">Editar</button>
+            <button onclick="excluirAluno(${a.id})" class="text-red-400 hover:underline text-xs">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function salvarAluno(e) {
+      e.preventDefault();
+      const id = document.getElementById('aluno-id').value;
+      const payload = {
+        nome: document.getElementById('aluno-nome').value,
+        idade: document.getElementById('aluno-idade').value,
+        objetivo: document.getElementById('aluno-objetivo').value,
+        plano: document.getElementById('aluno-plano').value
+      };
+
+      const url = id ? `${API_URL}/alunos/${id}` : `${API_URL}/alunos`;
+      const method = id ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        mostrarToast(id ? 'Aluno atualizado!' : 'Aluno cadastrado!');
+        resetarFormAluno();
+        carregarTudo();
+      } else {
+        const err = await res.json();
+        mostrarToast(err.erro || 'Erro ao salvar aluno', true);
+      }
+    }
+
+    function editarAluno(id) {
+      const a = cacheAlunos.find(item => item.id === id);
+      if (!a) return;
+      document.getElementById('aluno-id').value = a.id;
+      document.getElementById('aluno-nome').value = a.nome;
+      document.getElementById('aluno-idade').value = a.idade;
+      document.getElementById('aluno-objetivo').value = a.objetivo;
+      document.getElementById('aluno-plano').value = a.plano;
+      document.getElementById('titulo-form-aluno').textContent = `Editando Aluno #${a.id}`;
+    }
+
+    async function excluirAluno(id) {
+      if (!confirm('Excluir este aluno também removerá os treinos vinculados a ele. Confirmar?')) return;
+      const res = await fetch(`${API_URL}/alunos/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        mostrarToast('Aluno removido!');
+        carregarTudo();
+      }
+    }
+
+    function resetarFormAluno() {
+      document.getElementById('form-aluno').reset();
+      document.getElementById('aluno-id').value = '';
+      document.getElementById('titulo-form-aluno').textContent = 'Cadastrar Aluno';
+    }
+
+    // ==================== PROFESSORES ====================
+    function renderizarProfessores() {
+      const tbody = document.getElementById('tabela-professores');
+      tbody.innerHTML = cacheProfessores.map(p => `
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-3 px-2 font-mono text-slate-400">#${p.id}</td>
+          <td class="py-3 px-2 font-semibold text-white">${p.nome}</td>
+          <td class="py-3 px-2">${p.especialidade}</td>
+          <td class="py-3 px-2 font-mono text-xs text-emerald-400">${p.registroProfissional}</td>
+          <td class="py-3 px-2 text-right space-x-2">
+            <button onclick="editarProfessor(${p.id})" class="text-amber-400 hover:underline text-xs">Editar</button>
+            <button onclick="excluirProfessor(${p.id})" class="text-red-400 hover:underline text-xs">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function salvarProfessor(e) {
+      e.preventDefault();
+      const id = document.getElementById('prof-id').value;
+      const payload = {
+        nome: document.getElementById('prof-nome').value,
+        especialidade: document.getElementById('prof-especialidade').value,
+        registroProfissional: document.getElementById('prof-registro').value
+      };
+
+      const url = id ? `${API_URL}/professores/${id}` : `${API_URL}/professores`;
+      const method = id ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        mostrarToast(id ? 'Professor atualizado!' : 'Professor cadastrado!');
+        resetarFormProf();
+        carregarTudo();
+      } else {
+        const err = await res.json();
+        mostrarToast(err.erro || 'Erro ao salvar professor', true);
+      }
+    }
+
+    function editarProfessor(id) {
+      const p = cacheProfessores.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('prof-id').value = p.id;
+      document.getElementById('prof-nome').value = p.nome;
+      document.getElementById('prof-especialidade').value = p.especialidade;
+      document.getElementById('prof-registro').value = p.registroProfissional;
+      document.getElementById('titulo-form-prof').textContent = `Editando Professor #${p.id}`;
+    }
+
+    async function excluirProfessor(id) {
+      const res = await fetch(`${API_URL}/professores/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        mostrarToast('Professor removido!');
+        carregarTudo();
+      } else {
+        const err = await res.json();
+        mostrarToast(err.erro || 'Erro ao excluir professor', true);
+      }
+    }
+
+    function resetarFormProf() {
+      document.getElementById('form-prof').reset();
+      document.getElementById('prof-id').value = '';
+      document.getElementById('titulo-form-prof').textContent = 'Cadastrar Professor';
+    }
+
+    // ==================== TREINOS ====================
+    function atualizarSelectsTreino() {
+      const selAluno = document.getElementById('treino-alunoId');
+      const selProf = document.getElementById('treino-professorId');
+
+      selAluno.innerHTML = cacheAlunos.map(a => `<option value="${a.id}">${a.nome} (${a.plano})</option>`).join('');
+      selProf.innerHTML = cacheProfessores.map(p => `<option value="${p.id}">${p.nome} - ${p.registroProfissional}</option>`).join('');
+    }
+
+    function renderizarTreinos() {
+      const tbody = document.getElementById('tabela-treinos');
+      tbody.innerHTML = cacheTreinos.map(t => `
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-3 px-2 font-mono text-slate-400">#${t.id}</td>
+          <td class="py-3 px-2 font-semibold text-white">${t.aluno ? t.aluno.nome : 'ID ' + t.alunoId}</td>
+          <td class="py-3 px-2 text-emerald-400">${t.professor ? t.professor.nome : 'ID ' + t.professorId}</td>
+          <td class="py-3 px-2">${t.frequencia}</td>
+          <td class="py-3 px-2 text-xs text-slate-300 max-w-xs truncate" title="${t.exercicios}">${t.exercicios}</td>
+          <td class="py-3 px-2 text-right space-x-2">
+            <button onclick="editarTreino(${t.id})" class="text-amber-400 hover:underline text-xs">Editar</button>
+            <button onclick="excluirTreino(${t.id})" class="text-red-400 hover:underline text-xs">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function salvarTreino(e) {
+      e.preventDefault();
+      const id = document.getElementById('treino-id').value;
+      const payload = {
+        alunoId: document.getElementById('treino-alunoId').value,
+        professorId: document.getElementById('treino-professorId').value,
+        frequencia: document.getElementById('treino-frequencia').value,
+        exercicios: document.getElementById('treino-exercicios').value
+      };
+
+      const url = id ? `${API_URL}/treinos/${id}` : `${API_URL}/treinos`;
+      const method = id ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        mostrarToast(id ? 'Treino atualizado!' : 'Treino prescrito!');
+        resetarFormTreino();
+        carregarTudo();
+      } else {
+        const err = await res.json();
+        mostrarToast(err.erro || 'Erro ao salvar treino', true);
+      }
+    }
+
+    function editarTreino(id) {
+      const t = cacheTreinos.find(item => item.id === id);
+      if (!t) return;
+      document.getElementById('treino-id').value = t.id;
+      document.getElementById('treino-alunoId').value = t.alunoId;
+      document.getElementById('treino-professorId').value = t.professorId;
+      document.getElementById('treino-frequencia').value = t.frequencia;
+      document.getElementById('treino-exercicios').value = t.exercicios;
+      document.getElementById('titulo-form-treino').textContent = `Editando Treino #${t.id}`;
+    }
+
+    async function excluirTreino(id) {
+      const res = await fetch(`${API_URL}/treinos/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        mostrarToast('Treino removido!');
+        carregarTudo();
+      }
+    }
+
+    function resetarFormTreino() {
+      document.getElementById('form-treino').reset();
+      document.getElementById('treino-id').value = '';
+      document.getElementById('titulo-form-treino').textContent = 'Prescrever Treino';
+    }
+
+    // ==================== RELATÓRIO ====================
+    async function carregarRelatorio() {
+      try {
+        const res = await fetch(`${API_URL}/relatorios/treinos-por-professor`);
+        const dados = await res.json();
+        const container = document.getElementById('container-relatorio');
+
+        container.innerHTML = dados.map(item => `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+            <div class="flex justify-between items-start border-b border-slate-800 pb-4">
+              <div>
+                <h3 class="text-lg font-bold text-white">${item.professor.nome}</h3>
+                <p class="text-xs text-slate-400">${item.professor.especialidade} • <span class="text-emerald-400 font-mono">${item.professor.registroProfissional}</span></p>
+              </div>
+              <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-bold">
+                ${item.totalTreinos} treino(s)
+              </span>
+            </div>
+
+            ${item.treinos.length === 0
+              ? '<p class="text-sm text-slate-500 italic">Nenhum treino prescrito por este professor.</p>'
+              : `<div class="space-y-3">
+                  ${item.treinos.map(t => `
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800/80 text-sm">
+                      <div class="flex justify-between font-semibold text-slate-200 mb-1">
+                        <span>Aluno: ${t.aluno.nome}</span>
+                        <span class="text-xs text-amber-400">${t.frequencia}</span>
+                      </div>
+                      <p class="text-xs text-slate-400">${t.exercicios}</p>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Inicializa
+    carregarTudo();
+  </script>
+</body>
+</html>
